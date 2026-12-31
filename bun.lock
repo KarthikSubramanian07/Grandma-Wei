@@ -20,7 +20,7 @@
         "@gw/site": "workspace:*",
         "@gw/voice": "workspace:*",
         "@resvg/resvg-wasm": "^2.6.2",
-        "hono": "^5.0.5",
+        "hono": "^5.0.6",
         "idb-keyval": "^6.3.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -60,7 +60,7 @@
         "@gw/qi": "workspace:*",
         "@gw/schema": "workspace:*",
         "@gw/voice": "workspace:*",
-        "hono": "^5.0.5",
+        "hono": "^5.0.6",
       },
     },
     "packages/site": {
@@ -368,7 +368,7 @@
 
     "fsevents": ["fsevents@2.3.3", "", { "os": "darwin" }, "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw=="],
 
-    "hono": ["hono@5.0.5", "", {}, "sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw=="],
+    "hono": ["hono@5.0.6", "", {}, "sha512-1mYlei4WmYX7vg/+hN1Ok4MLmC2U6quQBOG4xBfwVIuAzmfWMckdF8N7oNqRNZrsGLF7iuhMvvxt660gf/C5SQ=="],
 
     "idb-keyval": ["idb-keyval@6.3.0", "", {}, "sha512-um+2dgAWmYsu615EXpWVwSmapJhON0G43t3Ka/EVaohzPQXSMqKEqeDK/oIW3Ow+BXaF2PvSc+oBTFp793A5Ow=="],
 
