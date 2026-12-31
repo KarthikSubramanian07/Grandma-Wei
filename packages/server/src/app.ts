@@ -269,7 +269,7 @@ export function createApp(deps: Deps = {}) {
     const env = c.env ?? {};
     const store = storeFor(env);
     if (!store) return fail(c, 503, "no_fridge");
-    const body = await c.req.json().catch(() => ({}));
+    const body = await c.req.json<{ signed?: unknown; sig?: unknown }>().catch(() => ({ signed: undefined, sig: undefined }));
     const s = await openSigned(env, body.signed, body.sig);
     if (!s) return fail(c, 403, "forged");
     const reading = engine.read(s.scene);
