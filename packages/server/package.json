@@ -10,6 +10,6 @@
     "@gw/qi": "workspace:*",
     "@gw/schema": "workspace:*",
     "@gw/voice": "workspace:*",
-    "hono": "^5.0.5"
+    "hono": "^5.0.6"
   }
 }
