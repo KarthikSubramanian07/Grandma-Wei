@@ -6,5 +6,5 @@ initEngine(qiWasm);
 
 const app = createApp();
 
-// Hono 5 dropped its Pages adapter. A Pages context already carries what fetch needs.
-export const onRequest: PagesFunction<Env> = (ctx) => app.fetch(ctx.request, ctx.env, ctx);
+// Hono 5 dropped its Pages adapter. The app needs only the request and the bindings.
+export const onRequest: PagesFunction<Env> = (ctx) => app.fetch(ctx.request, ctx.env);
