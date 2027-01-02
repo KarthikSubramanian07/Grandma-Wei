@@ -108,7 +108,7 @@ export function Home() {
           {PRACTICE.map((s, i) => (
             <li key={s.id} style={{ ["--tilt" as string]: `${[-3, 2, -1.5][i]}deg` }}>
               <a href={`/practice/${s.id}`} onClick={onLinkClick} className="polaroid paper">
-                <img src={s.photo} alt={`${s.title}: a sample room`} loading="lazy" />
+                <img src={`/samples/small/${s.id}.webp`} alt={`${s.title}: a sample room`} loading="lazy" />
                 <span className="polaroid-cap">
                   <span className="hand">{s.title}</span>
                   <span className="mono">{s.note}</span>
