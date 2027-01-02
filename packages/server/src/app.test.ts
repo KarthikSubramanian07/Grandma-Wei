@@ -237,6 +237,19 @@ describe("sharing", () => {
     expect(r.status).toBe(403);
   });
 
+  test("limits how many links one visitor can make in an hour, apart from their readings", async () => {
+    const h = app();
+    const e = await sampleEnvelope();
+    const limited = { ...env, READS_PER_HOUR: "2" };
+    const share = (ip: string) => h.req("/api/share", post({ signed: e.signed, sig: e.sig }, { "cf-connecting-ip": ip }), limited);
+    for (let i = 0; i < 2; i++) expect((await share("1.2.3.4")).status).toBe(200);
+    const r = await share("1.2.3.4");
+    expect(r.status).toBe(429);
+    expect((await json(r)).error).toBe("slow_down");
+    expect(h.store!.shares.size).toBe(2);
+    expect((await share("5.6.7.8")).status).toBe(200);
+    expect((await h.req("/api/read", post({ image: tinyJpeg, media_type: "image/jpeg" }), limited)).status).toBe(200);
+  });
 });
 
 describe("share page meta", () => {
@@ -254,6 +267,55 @@ describe("share page meta", () => {
 });
 
 describe("KV storage", () => {
+  /** A KV namespace that, like the real one, refuses a second write to the same key within a second. */
+  function strictKV() {
+    const mem = new Map<string, string>();
+    const wrote = new Map<string, number>();
+    const kv = { now: 0, puts: 0, down: false };
+    const ns = {
+      get: async (k: string) => mem.get(k) ?? null,
+      put: async (k: string, v: string) => {
+        if (kv.down || kv.now - (wrote.get(k) ?? -Infinity) < 1000) throw new Error("KV PUT failed: 429 Too Many Requests");
+        kv.puts++;
+        wrote.set(k, kv.now);
+        mem.set(k, v);
+      },
+    } as unknown as KVNamespace;
+    return { kv, ns, sleep: async (ms: number) => void (kv.now += ms) };
+  }
+
+  test("two visitors in the same second both get a reading, and both are counted", async () => {
+    const { KVStore } = await import("./store");
+    const { kv, ns, sleep } = strictKV();
+    const store = new KVStore(ns, sleep);
+    const a = createApp({ store, eyes: async () => SAMPLES.traveler!.scene, tongue: async (_c, _s, _r, draft) => draft });
+    const read = (n: number, ip: string) =>
+      a.request("/api/read", post({ image: photoN(n), media_type: "image/jpeg" }, { "cf-connecting-ip": ip }), { ...env, READS_PER_DAY: "2" });
+    expect((await read(1, "1.1.1.1")).status).toBe(200);
+    expect((await read(2, "2.2.2.2")).status).toBe(200);
+    kv.now += 5000;
+    expect((await read(3, "3.3.3.3")).status).toBe(429);
+  });
+
+  test("gives up rather than read uncounted when KV won't take the write", async () => {
+    const { KVStore } = await import("./store");
+    const { kv, ns, sleep } = strictKV();
+    kv.down = true;
+    await expect(new KVStore(ns, sleep).bump("global", 1)).rejects.toThrow("429");
+  });
+
+  test("turning a visitor away costs no writes", async () => {
+    const { KVStore } = await import("./store");
+    const { checkLimit } = await import("./limit");
+    const { kv, ns, sleep } = strictKV();
+    const store = new KVStore(ns, sleep);
+    const allowed = await checkLimit(store, "ip", "salt", 1, 400);
+    expect(allowed.ok).toBe(true);
+    const puts = kv.puts;
+    for (let i = 0; i < 50; i++) expect(await checkLimit(store, "ip", "salt", 1, 400)).toEqual({ ok: false, reason: "visitor" });
+    expect(kv.puts).toBe(puts);
+  });
+
   test("shares round-trip through a KV namespace", async () => {
     const { KVStore } = await import("./store");
     const mem = new Map<string, string>();
