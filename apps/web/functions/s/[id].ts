@@ -26,3 +26,6 @@ export const onRequestGet: PagesFunction<Env, "id"> = async ({ params, env, requ
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" },
   });
 };
+
+// Without this, HEAD falls through to the static site and says 404 for a live link.
+export const onRequestHead = onRequestGet;

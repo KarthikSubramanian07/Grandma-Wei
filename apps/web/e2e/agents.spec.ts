@@ -138,4 +138,11 @@ test.describe("machine-readable files", () => {
     expect(html).toContain("Grandma Wei gave this bedroom 49/100");
     expect(html).not.toContain('id="prerender"');
   });
+
+  test("share links answer HEAD the way they answer GET", async ({ request }) => {
+    const env = await (await request.get("/api/sample/traveler")).json();
+    const share = await (await request.post("/api/share", { data: { signed: env.signed, sig: env.sig } })).json();
+    expect((await request.head(share.path)).status()).toBe(200);
+    expect((await request.head("/s/nope123")).status()).toBe(404);
+  });
 });
