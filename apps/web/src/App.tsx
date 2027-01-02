@@ -1,3 +1,4 @@
+import { pageFor } from "@gw/site/src/index";
 import { useEffect } from "react";
 import { InkDefs } from "./components/Grandma";
 import { Seal } from "./components/Seal";
@@ -12,6 +13,9 @@ import { Info } from "./pages/Info";
 import { Privacy } from "./pages/Privacy";
 import { Reading } from "./pages/Reading";
 import { Share } from "./pages/Share";
+
+/** The page this tab opened on. The server already gave it the right title, even a shared scorecard's. */
+const landed = { path: location.pathname, title: document.title };
 
 function route(path: string) {
   let m: RegExpMatchArray | null;
@@ -28,11 +32,13 @@ function route(path: string) {
 }
 
 export function App() {
-  const path = usePath();
+  const at = usePath();
+  const path = at.replace(/(.)\/+$/, "$1");
   const msg = useToast();
   useEffect(() => {
     document.documentElement.dataset.route = path.split("/")[1] || "home";
-  }, [path]);
+    document.title = pageFor(path)?.title ?? (at === landed.path ? landed.title : pageFor("/")!.title);
+  }, [path, at]);
   const nav = (href: string, label: string) => (
     <a href={href} onClick={onLinkClick} aria-current={path === href ? "page" : undefined}>
       {label}

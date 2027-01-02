@@ -179,6 +179,29 @@ test.describe("pages", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your room, your business");
   });
 
+  test("the tab title follows you around", async ({ page, request }) => {
+    test.skip(test.info().project.name !== "desktop", "the same at every size");
+    await page.goto("/about");
+    await expect(page).toHaveTitle("About Grandma Wei · A feng shui grandmother for your room");
+    await page.getByRole("link", { name: "Grandma Wei, home" }).click();
+    await expect(page).toHaveTitle(/^Grandma Wei · AI feng shui/);
+    await page.getByRole("link", { name: "How she judges" }).click();
+    await expect(page).toHaveTitle(/^How Grandma Wei judges/);
+
+    // A shared scorecard keeps the title the server gave it.
+    const env = await (await request.get("/api/sample/traveler")).json();
+    const share = await (await request.post("/api/share", { data: { signed: env.signed, sig: env.sig } })).json();
+    await page.goto(share.path);
+    await expect(page.getByRole("heading", { name: "Your turn." })).toBeVisible();
+    await expect(page).toHaveTitle("Grandma Wei gave this bedroom 49/100");
+  });
+
+  test("a trailing slash still finds the fridge", async ({ page }) => {
+    await page.goto("/fridge/");
+    await expect(page.getByRole("heading", { name: "The fridge" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Fridge" })).toHaveAttribute("aria-current", "page");
+  });
+
   test("every image has alt text and every button a name", async ({ page }) => {
     for (const path of ["/", "/practice/traveler", "/fridge", "/how"]) {
       await page.goto(path);
