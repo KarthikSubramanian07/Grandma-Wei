@@ -24,10 +24,11 @@ export async function checkLimit(
   const hour = Math.floor(now / 3_600_000);
   const day = Math.floor(now / 86_400_000);
   const visitor = await sha256(`${salt}:${ip}`);
-  const [v, g] = await Promise.all([store.bump(`v:${visitor}`, hour), store.bump("global", day)]);
+  const v = await store.bump(`v:${visitor}`, hour);
   // Now and then, forget old visitor counters.
   if (hour % 7 === 0 && v === 1) await store.sweep("v:", hour - 48).catch(() => {});
+  // A turned-away visitor must not use up everyone else's day.
   if (v > perHour) return { ok: false, reason: "visitor" };
-  if (g > perDay) return { ok: false, reason: "daily" };
+  if ((await store.bump("global", day)) > perDay) return { ok: false, reason: "daily" };
   return { ok: true };
 }

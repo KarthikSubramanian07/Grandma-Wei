@@ -188,6 +188,21 @@ describe("reading a photo", () => {
     expect((await json(r)).error).toBe("slow_down");
   });
 
+  test("one visitor hammering past their limit doesn't close the day for everyone", async () => {
+    const h = app();
+    const e = { ...env, READS_PER_HOUR: "2", READS_PER_DAY: "5" };
+    const read = (n: number, ip: string) =>
+      h.req("/api/read", post({ image: photoN(n), media_type: "image/jpeg" }, { "cf-connecting-ip": ip }), e);
+    for (let i = 0; i < 10; i++) await read(i, "1.2.3.4");
+    expect(h.looked()).toBe(2);
+    expect((await read(10, "5.6.7.8")).status).toBe(200);
+
+    // The daily cap itself still holds: three used, two left.
+    expect((await read(11, "a")).status).toBe(200);
+    expect((await read(12, "b")).status).toBe(200);
+    expect(await json(await read(13, "c"))).toMatchObject({ error: "busy_day" });
+  });
+
   test("paused means napping", async () => {
     const r = await app().req("/api/read", post({ image: tinyJpeg, media_type: "image/jpeg" }), { ...env, READS_PAUSED: "1" });
     expect((await json(r)).error).toBe("napping");
