@@ -3,6 +3,7 @@ import type { ChoreId, Reading } from "@gw/schema/src/reading";
 import { EFFORT_LABEL, PILLAR_HINT, PILLAR_LABEL, PILLARS } from "@gw/schema/src/reading";
 import { GRADE, WHY } from "@gw/voice";
 import type { ReadingResult } from "../lib/api";
+import { waitsFor } from "../lib/qi";
 import { BrushBar } from "./BrushBar";
 import { Odometer } from "./Odometer";
 import { Seal } from "./Seal";
@@ -103,7 +104,7 @@ export function Scorecard({ result, imagined, done, onToggle, stampKey }: Props)
           <ul>
             {visible.map((c) => {
               const text = voice.chores.find((v) => v.id === c.id)?.text ?? "";
-              const blocker = c.blocked_by && !done.has(c.blocked_by) ? CHORE_NAME[c.blocked_by] : null;
+              const blockers = c.blocked_by ? waitsFor(scene, done, c.id).map((b) => CHORE_NAME[b]).join(" and ") : "";
               return (
                 <li key={c.id} className={done.has(c.id) ? "done" : ""}>
                   <label>
@@ -113,10 +114,10 @@ export function Scorecard({ result, imagined, done, onToggle, stampKey }: Props)
                       {text}
                       <span className="mono">
                         {EFFORT_LABEL[c.effort]}
-                        {blocker ? ` · counts once ${blocker} is done` : ""}
+                        {blockers && ` · counts once you've done ${blockers}`}
                       </span>
                     </span>
-                    <span className={`pts ${blocker ? "later" : ""}`}>+{c.points}</span>
+                    <span className={`pts ${blockers ? "later" : ""}`}>+{c.points}</span>
                   </label>
                 </li>
               );

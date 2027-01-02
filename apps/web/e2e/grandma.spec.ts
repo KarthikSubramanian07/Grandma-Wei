@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { initSync, read } from "@gw/qi";
 
 const PHOTO = join(import.meta.dirname, "../public/samples/traveler.jpg");
 
@@ -43,6 +45,33 @@ test.describe("practice room", () => {
     await page.getByRole("tab", { name: "How energy moves" }).click();
     await expect(page.locator(".sketch canvas")).toBeVisible();
     await expect(page.getByText("This is your room with the ticked chores done.")).toBeVisible();
+  });
+
+  test("with two deal-breakers, a chore waits for both", async ({ page }) => {
+    test.skip(test.info().project.name !== "desktop", "the same at every size");
+    initSync({ module: readFileSync(join(import.meta.dirname, "../../../packages/qi/qi_bg.wasm")) });
+    await page.route("**/api/sample/traveler", async (r) => {
+      const res = await r.fetch();
+      const env = await res.json();
+      const { scene, voice } = env.result;
+      Object.assign(scene.facts, { bed_door: "commanding", door_path: "blocked", clutter: "heavy", mirror_facing_bed: "yes" });
+      env.result.reading = JSON.parse(read(JSON.stringify(scene)));
+      voice.chores = env.result.reading.chores.map((c: { id: string }) => ({ id: c.id, text: c.id }));
+      await r.fulfill({ response: res, json: env });
+    });
+    await page.goto("/practice/traveler");
+    await page.locator(".sc-more").click();
+    const chore = (id: string) => page.locator(".sc-chores li").filter({ hasText: id });
+    const mirror = chore("turn_the_mirror");
+    await expect(mirror).toContainText("counts once you've done the doorway and the piles");
+
+    await chore("clear_door_path").locator("label").click();
+    await expect(mirror).toContainText("counts once you've done the piles");
+    await expect(mirror.locator(".pts")).toHaveClass(/later/);
+
+    await chore("declutter").locator("label").click();
+    await expect(mirror).not.toContainText("counts once");
+    await expect(mirror.locator(".pts")).not.toHaveClass(/later/);
   });
 
   test("a paused sketch survives a resize", async ({ page }) => {
