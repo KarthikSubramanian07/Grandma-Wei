@@ -63,6 +63,15 @@ describe("health and samples", () => {
     expect(e.sig.length).toBeGreaterThan(20);
   });
 
+  test("the practice rooms keep the scores people have seen", async () => {
+    const scores: Record<string, [number | null, number | null]> = {};
+    for (const name of Object.keys(SAMPLES)) {
+      const { reading } = ((await json(await app().req(`/api/sample/${name}`))) as Envelope).result;
+      scores[name] = [reading.score, reading.potential];
+    }
+    expect(scores).toEqual({ traveler: [49, 96], attic: [82, 100], teak: [88, 100] });
+  });
+
   test("unknown samples are a 404 in her voice", async () => {
     const r = await app().req("/api/sample/nope");
     expect(r.status).toBe(404);

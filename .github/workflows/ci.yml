@@ -28,8 +28,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Rules engine tests
         run: cd crates/qi && cargo test --quiet
+      - name: Scores match the checked-in fixtures (the tests above rewrite them)
+        run: git diff --exit-code fixtures/contract
       - name: Clippy
-        run: cd crates/qi && cargo clippy --all-targets -- -D warnings
+        run: cd crates/qi && cargo clippy --all-targets --features wasm -- -D warnings
       - name: Install
         run: bun install --frozen-lockfile
       - name: Build qi to WebAssembly
