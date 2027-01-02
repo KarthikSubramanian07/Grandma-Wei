@@ -45,6 +45,23 @@ test.describe("practice room", () => {
     await expect(page.getByText("This is your room with the ticked chores done.")).toBeVisible();
   });
 
+  test("a paused sketch survives a resize", async ({ page }) => {
+    test.skip(test.info().project.name !== "desktop", "one size is enough");
+    await page.goto("/practice/traveler");
+    await page.getByRole("tab", { name: "How energy moves" }).click();
+    await page.getByRole("button", { name: "Pause energy flow" }).click();
+    const canvas = page.locator(".sketch canvas");
+    const width = () => canvas.evaluate((c: HTMLCanvasElement) => c.width);
+    const before = await width();
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await expect.poll(width).not.toBe(before);
+    const painted = await canvas.evaluate((c: HTMLCanvasElement) => {
+      const { data } = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+      return data.some((v, i) => i % 4 === 3 && v > 0);
+    });
+    expect(painted).toBe(true);
+  });
+
   test("pretend every chore reaches the potential", async ({ page }) => {
     await page.goto("/practice/traveler");
     await page.getByRole("button", { name: "Pretend I did every chore" }).click();
