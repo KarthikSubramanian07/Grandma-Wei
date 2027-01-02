@@ -99,6 +99,21 @@ test.describe("your own photo", () => {
     await expect(camera).toBeHidden();
   });
 
+  test("the camera keeps your place while the page behind it changes", async ({ page }) => {
+    test.skip(test.info().project.name === "desktop", "touch only");
+    await page.goto("/");
+    await page.locator(".hero .picker .btn").first().click();
+    const camera = page.getByRole("dialog", { name: "Take a photo of your room" });
+    const shutter = camera.getByRole("button", { name: "Take the photo" });
+    await expect(shutter).toBeEnabled({ timeout: 10_000 });
+    await shutter.focus();
+    const remark = await page.locator(".bubble").textContent();
+    await expect(page.locator(".bubble")).not.toHaveText(remark!, { timeout: 10_000 });
+    await expect(shutter).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(camera).toBeHidden();
+  });
+
   test("a file that isn't an image gets a kind message, not a crash", async ({ page }) => {
     await page.goto("/");
     await page.locator('.hero input[type=file]:not([capture])').setInputFiles({

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 interface Props {
@@ -66,6 +66,8 @@ export function Camera({ ghost, onCapture, onLibrary, onClose }: Props) {
     [],
   );
 
+  const close = useEffectEvent(onClose);
+
   // Escape closes, focus stays inside the sheet, and we restore it on close.
   // The page behind doesn't scroll.
   useEffect(() => {
@@ -84,7 +86,7 @@ export function Camera({ ghost, onCapture, onLibrary, onClose }: Props) {
 
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        close();
         return;
       }
       if (e.key !== "Tab" || !root) return;
@@ -110,7 +112,7 @@ export function Camera({ ghost, onCapture, onLibrary, onClose }: Props) {
       window.removeEventListener("keydown", key);
       prevFocus?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   const shoot = async () => {
     const v = video.current;
