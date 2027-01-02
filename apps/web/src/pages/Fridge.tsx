@@ -3,8 +3,8 @@ import type { MagnetId } from "@gw/schema";
 import { MAGNETS } from "@gw/voice";
 import { Grandma } from "../components/Grandma";
 import { PhotoPicker } from "../components/PhotoPicker";
-import { api } from "../lib/api";
-import { allVisits, clearFridge, deleteVisit, magnetsOf, type Visit } from "../lib/history";
+import { api, ApiError } from "../lib/api";
+import { allVisits, clearFridge, deleteVisit, magnetsOf, SAVED, type Visit } from "../lib/history";
 import { navigate } from "../lib/router";
 import { toast } from "../lib/toast";
 
@@ -30,7 +30,11 @@ const COLORS = ["#B3272D", "#2E6A58", "#4F6B8A", "#1C1B19", "#5F7FA6", "#8E1F24"
 export function Fridge() {
   const [visits, setVisits] = useState<Visit[] | null>(null);
   const load = () => allVisits().then(setVisits, () => setVisits([]));
-  useEffect(() => void load(), []);
+  useEffect(() => {
+    load();
+    window.addEventListener(SAVED, load);
+    return () => window.removeEventListener(SAVED, load);
+  }, []);
 
   if (!visits) {
     return (
@@ -44,15 +48,23 @@ export function Fridge() {
   const pair = findPair(real);
 
   const remove = async (v: Visit) => {
-    for (const s of v.shares ?? []) await api.deleteShare(s.id, s.token).catch(() => {});
+    if (!(await unshare(v))) {
+      toast("I couldn't take its shared link down, so I kept it here. Try again in a minute.", 6000);
+      return;
+    }
     await deleteVisit(v.id);
     toast("Gone from this browser. She remembers, but she won't bring it up.");
     load();
   };
   const wipe = async () => {
     if (!confirm("Clear every reading, photo and magnet from this device? Shared links you made will be deleted too.")) return;
-    for (const v of real) for (const s of v.shares ?? []) await api.deleteShare(s.id, s.token).catch(() => {});
-    await clearFridge();
+    let kept = 0;
+    for (const v of real) {
+      if (await unshare(v)) await deleteVisit(v.id);
+      else kept++;
+    }
+    if (kept) toast("Some shared links wouldn't come down, so I kept those readings. Try again in a minute.", 6000);
+    else await clearFridge();
     load();
   };
 
@@ -112,6 +124,23 @@ export function Fridge() {
       )}
     </main>
   );
+}
+
+/**
+ * Take a reading's shared links down. False if any might still be public: the
+ * reading holds the only key that can delete them, so it has to stay.
+ */
+async function unshare(v: Visit): Promise<boolean> {
+  try {
+    for (const s of v.shares ?? []) {
+      await api.deleteShare(s.id, s.token).catch((e: unknown) => {
+        if (!(e instanceof ApiError && e.status === 404)) throw e;
+      });
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function useObjectUrl(blob?: Blob): string | null {

@@ -5,7 +5,7 @@ import { compose } from "@gw/voice";
 import { engine } from "./engine";
 import { EYES_SYSTEM, EyesError, look, type MediaType, type Provider } from "./eyes";
 import { photoMemory, recall, remember } from "./memory";
-import { checkLimit } from "./limit";
+import { checkLimit, withinHour } from "./limit";
 import { type Envelope, type ReadingResult, type Signed, sharePayload } from "./result";
 import { SAMPLES } from "./samples";
 import { randomId, sha256, sign, verify } from "./sign";
@@ -33,6 +33,7 @@ export interface Env {
   VOICE_EFFORT?: "low" | "medium" | "high";
   /** "1" pauses new readings (samples and shares keep working). */
   READS_PAUSED?: string;
+  /** Per visitor. Also how many links they can share in an hour. */
   READS_PER_HOUR?: string;
   READS_PER_DAY?: string;
   /**
@@ -272,6 +273,8 @@ export function createApp(deps: Deps = {}) {
     const body = await c.req.json<{ signed?: unknown; sig?: unknown }>().catch(() => ({ signed: undefined, sig: undefined }));
     const s = await openSigned(env, body.signed, body.sig);
     if (!s) return fail(c, 403, "forged");
+    const ip = c.req.header("cf-connecting-ip") ?? "local";
+    if (!(await withinHour(store, "s", ip, await signingKey(env), Number(env.READS_PER_HOUR ?? 12)))) return fail(c, 429, "slow_down");
     const reading = engine.read(s.scene);
     const id = randomId(9);
     const token = randomId(18);

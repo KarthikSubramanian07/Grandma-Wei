@@ -51,7 +51,14 @@ export interface SharePayload {
   delta: number | null;
 }
 
-export function sharePayload(id: string, created: number, rulesVersion: number, s: Signed, reading: Reading): SharePayload {
+/** Also used in the browser, so a saved image says exactly what a shared link says. */
+export function sharePayload(
+  id: string,
+  created: number,
+  rulesVersion: number,
+  s: Pick<Signed, "sample" | "scene" | "voice" | "diff">,
+  reading: Reading,
+): SharePayload {
   return {
     id,
     created,

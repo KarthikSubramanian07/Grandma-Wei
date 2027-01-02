@@ -152,7 +152,7 @@ export function Sketch({ scene, suggestion, showSuggestion = false, label }: Pro
     io.observe(cv);
     const ro = new ResizeObserver(() => {
       resize();
-      if (reduce) draw();
+      if (reduce || pausedRef.current) draw();
     });
     ro.observe(cv);
     return () => {

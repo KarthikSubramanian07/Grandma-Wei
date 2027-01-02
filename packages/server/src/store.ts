@@ -7,8 +7,8 @@
 import { MEMORY_TTL_SECONDS } from "./memory";
 
 export interface Store {
-  /** Increment a counter and return its new value. */
-  bump(key: string, bucket: number): Promise<number>;
+  /** Increment a counter and return its new value. Past `cap` the stored count may stop growing. */
+  bump(key: string, bucket: number, cap?: number): Promise<number>;
   /** Forget counters older than a bucket. */
   sweep(prefix: string, before: number): Promise<void>;
   putShare(id: string, deleteHash: string, payload: string, created: number): Promise<void>;
@@ -81,13 +81,27 @@ export const SHARE_TTL_SECONDS = 365 * 24 * 3600;
  * is fine for rate limits; they expire on their own, so nothing needs sweeping.
  */
 export class KVStore implements Store {
-  constructor(private kv: KVNamespace) {}
+  constructor(
+    private kv: KVNamespace,
+    private sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
+  ) {}
 
-  async bump(key: string, bucket: number): Promise<number> {
+  async bump(key: string, bucket: number, cap = Infinity): Promise<number> {
     const k = `hit:${key}:${bucket}`;
-    const n = Number((await this.kv.get(k)) ?? 0) + 1;
-    await this.kv.put(k, String(n), { expirationTtl: 2 * 86_400 });
-    return n;
+    for (let tries = 1; ; tries++) {
+      const n = Number((await this.kv.get(k)) ?? 0) + 1;
+      // The free plan allows 1,000 writes a day, so turning someone away must not cost one.
+      if (n > cap) return n;
+      try {
+        await this.kv.put(k, String(n), { expirationTtl: 2 * 86_400 });
+        return n;
+      } catch (e) {
+        // KV takes one write a second per key, and everyone shares the daily counter.
+        // If it still won't count, fail: an uncounted read would slip past the spending cap.
+        if (tries === 3) throw e;
+        await this.sleep(1000 + Math.random() * 500);
+      }
+    }
   }
 
   async sweep(): Promise<void> {}

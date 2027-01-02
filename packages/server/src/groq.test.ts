@@ -72,6 +72,21 @@ describe("groqJson", () => {
     expect(calls[1]!.body.response_format).toEqual({ type: "json_object" });
   });
 
+  test("stays in plain JSON mode when a rate limit lands in the middle of the fallback", async () => {
+    const rejected = () => new Response("{}", { status: 400 });
+    const limited = () => new Response("{}", { status: 429, headers: { "retry-after": "1" } });
+    const sleep = async () => {};
+    const formats = (calls: Call[]) => calls.map((c) => c.body.response_format.type);
+
+    const after = fakeFetch(rejected(), limited(), ok('{"a":6}'));
+    expect(await groqJson({ ...base(after.f), maxWaitMs: 25_000, sleep })).toEqual({ a: 6 });
+    expect(formats(after.calls)).toEqual(["json_schema", "json_object", "json_object"]);
+
+    const before = fakeFetch(limited(), rejected(), ok('{"a":7}'));
+    expect(await groqJson({ ...base(before.f), maxWaitMs: 25_000, sleep })).toEqual({ a: 7 });
+    expect(formats(before.calls)).toEqual(["json_schema", "json_schema", "json_object"]);
+  });
+
   test("waits out short rate limits within a total budget, then gives up", async () => {
     const limited = (after: string) => new Response("{}", { status: 429, headers: { "retry-after": after } });
     const waits: number[] = [];

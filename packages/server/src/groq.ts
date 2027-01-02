@@ -79,8 +79,15 @@ export async function groqJson(req: GroqRequest): Promise<unknown> {
     }
   };
 
-  let res = await send(true);
-  if (res.status === 400) res = await send(false);
+  let strict = true;
+  const attempt = async (): Promise<Response> => {
+    const res = await send(strict);
+    if (res.status !== 400 || !strict) return res;
+    strict = false;
+    return send(strict);
+  };
+
+  let res = await attempt();
   // Free-tier budgets refill continuously, so a few short waits usually get through.
   const sleep = req.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   let budget = req.maxWaitMs ?? 0;
@@ -89,7 +96,7 @@ export async function groqJson(req: GroqRequest): Promise<unknown> {
     if (wait === null || wait > budget) break;
     budget -= wait;
     await sleep(wait);
-    res = await send(true);
+    res = await attempt();
   }
   if (res.status === 429) {
     const wait = retryAfterMs(res);

@@ -108,7 +108,7 @@ Photos of your home are personal. Here is exactly what happens to yours.
 3. **Then the photo is forgotten.** Our server never saves your photo and never logs it. So that the same photo always gets the same score, it keeps her notes about the room (never the photo) for 30 days, locked with a key made from the photo itself. Without your photo, nobody can find or read them, including us. Groq's handling of API data is described in its [privacy policy](https://groq.com/privacy-policy).
 4. **Your history stays with you.** Readings, photos and magnets on the fridge are stored in your browser only. Clear them any time from the fridge.
 5. **Sharing is text only, and undoable.** A shared link shows the scorecard (score, her words, the chores), never the photo. Deleting the reading from your fridge deletes the link too, and links expire on their own after a year.
-6. **No ads, no trackers, no accounts.** We count how many readings happen per hour to stop abuse, using a scrambled code, never your IP address.
+6. **No ads, no trackers, no accounts.** We count how many readings and shared links happen per hour to stop abuse, using a scrambled code, never your IP address.
 
 Grandma Wei is open source. You can read every line of how this works on [GitHub](${REPO}). Questions: see [contact](${ORIGIN}/contact).
 `,

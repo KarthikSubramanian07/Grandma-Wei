@@ -3,34 +3,7 @@
  * template and renderer the build uses. Loaded only when someone taps save.
  */
 import type { CardData, CardFormat } from "@gw/card";
-import { MAGNETS } from "@gw/voice";
-import type { ReadingResult, SharePayload } from "./api";
-
-/** The same text-only payload the server stores for a share, built locally for image saves. */
-export function payloadOf(r: ReadingResult): SharePayload {
-  return {
-    id: r.id,
-    created: Date.now(),
-    rules_version: r.rules_version,
-    sample: r.sample,
-    kind: r.scene.kind,
-    score: r.reading.score,
-    grade: r.voice.grade,
-    headline: r.voice.headline,
-    aside: r.voice.aside,
-    pillars: r.reading.pillars,
-    chores: r.reading.chores.slice(0, 3).map((c) => ({
-      text: r.voice.chores.find((v) => v.id === c.id)?.text ?? "",
-      points: c.points,
-      effort: c.effort,
-      later: c.blocked_by !== null,
-    })),
-    potential: r.reading.potential,
-    magnets: [...r.reading.magnets, ...(r.diff?.magnets ?? [])].map((m) => ({ id: m, name: MAGNETS[m].name })),
-    retake: r.voice.retake,
-    delta: r.diff?.delta ?? null,
-  };
-}
+import type { SharePayload } from "./api";
 
 export function cardData(p: SharePayload): CardData {
   return {

@@ -35,8 +35,8 @@ export function Privacy() {
           never the photo. Deleting the reading from your fridge deletes the link too, and links expire on their own after a year.
         </li>
         <li>
-          <strong>No ads, no trackers, no accounts.</strong> We count how many readings happen per hour to stop abuse, using a
-          scrambled code, never your IP address.
+          <strong>No ads, no trackers, no accounts.</strong> We count how many readings and shared links happen per hour to
+          stop abuse, using a scrambled code, never your IP address.
         </li>
       </ol>
       <p className="fine">

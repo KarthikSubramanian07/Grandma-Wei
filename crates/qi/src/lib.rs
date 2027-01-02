@@ -15,7 +15,7 @@ pub mod scene;
 
 pub use chores::{apply_chores, chores_for, Chore, Effort};
 pub use flow::{solve as flow_field, Field};
-pub use magnets::{diff, Diff, ALL_MAGNETS};
+pub use magnets::{diff, Diff};
 pub use place::suggest_bed;
 pub use reading::{read, Reading, State};
 pub use scene::Scene;

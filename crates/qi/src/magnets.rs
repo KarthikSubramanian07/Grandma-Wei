@@ -54,6 +54,14 @@ pub fn diff(prev: &Scene, next: &Scene) -> Diff {
         _ => None,
     };
 
+    let bed = |s: &Scene| s.facts.bed_door != BedDoor::Na;
+    let different_room = prev.kind != next.kind || bed(prev) != bed(next);
+
+    // Without two proper readings there's nothing to compare: a photo of a cat has no clutter.
+    if a.state != State::Ok || b.state != State::Ok {
+        return Diff { before, after, delta, improved: vec![], worsened: vec![], magnets: vec![], different_room };
+    }
+
     let ea = evaluate(&prev.facts);
     let eb = evaluate(&next.facts);
     let mut improved = vec![];
@@ -89,27 +97,8 @@ pub fn diff(prev: &Scene, next: &Scene) -> Diff {
         magnets.push("glow_up");
     }
 
-    let bed = |s: &Scene| s.facts.bed_door != BedDoor::Na;
-    let different_room = prev.kind != next.kind || bed(prev) != bed(next);
-
     Diff { before, after, delta, improved, worsened, magnets, different_room }
 }
-
-/// Every magnet that exists, for the fridge's empty slots.
-pub const ALL_MAGNETS: [&str; 12] = [
-    "first_reading",
-    "out_of_the_coffin",
-    "mirror_mirror",
-    "clean_under_there",
-    "commanding_officer",
-    "plant_parent",
-    "tidy_up",
-    "screens_down",
-    "open_door_policy",
-    "five_elements",
-    "glow_up",
-    "eighty_club",
-];
 
 #[cfg(test)]
 mod tests {
@@ -149,6 +138,19 @@ mod tests {
         next.kind = RoomKind::Office;
         next.facts = office_facts();
         assert!(diff(&prev, &next).different_room);
+    }
+
+    #[test]
+    fn a_retake_that_isnt_a_room_earns_nothing() {
+        let room = messy_scene();
+        let mut cat = room.clone();
+        cat.is_room = false;
+        cat.facts.clutter = Clutter::Minimal;
+        cat.facts.mirror_facing_bed = TriNa::No;
+        for d in [diff(&room, &cat), diff(&cat, &room)] {
+            assert_eq!(d.delta, None);
+            assert!(d.improved.is_empty() && d.worsened.is_empty() && d.magnets.is_empty(), "{d:?}");
+        }
     }
 
     #[test]
