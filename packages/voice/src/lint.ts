@@ -41,5 +41,3 @@ export function lint(text: string, opts: LintOptions = {}): string[] {
   for (const { pattern, why } of BANNED) if (pattern.test(t)) problems.push(why);
   return problems;
 }
-
-export const isClean = (text: string, opts?: LintOptions) => lint(text, opts).length === 0;

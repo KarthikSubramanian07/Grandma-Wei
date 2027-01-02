@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChoreId } from "@gw/schema";
+import { sharePayload } from "@gw/server/src/result";
 import { MAGNETS, RULE_NAME } from "@gw/voice";
 import { Grandma, moodFor, type Mood } from "../components/Grandma";
 import { Looking } from "../components/Looking";
@@ -8,7 +9,7 @@ import { PhotoPicker } from "../components/PhotoPicker";
 import { Scorecard } from "../components/Scorecard";
 import { Sketch } from "../components/Sketch";
 import { api, ApiError, type Envelope } from "../lib/api";
-import { cardData, deliverImage, payloadOf, renderCardPng } from "../lib/card";
+import { cardData, deliverImage, renderCardPng } from "../lib/card";
 import { getVisit, saveVisit, type Visit } from "../lib/history";
 import { ImageError, preparePhoto } from "../lib/image";
 import { takePending } from "../lib/pending";
@@ -165,7 +166,8 @@ function Result({ env, photo, visit }: { env: Envelope; photo: string; visit: Vi
   const save = async (format: "post" | "story") => {
     setBusy(format);
     try {
-      const blob = await renderCardPng(cardData(payloadOf(result)), format);
+      const payload = sharePayload(result.id, Date.now(), result.rules_version, result, reading);
+      const blob = await renderCardPng(cardData(payload), format);
       const how = await deliverImage(blob, `grandma-wei-${reading.score ?? "reading"}-${format}.png`, voice.headline);
       if (how === "downloaded") toast("Saved. Go show people.");
     } catch {

@@ -100,22 +100,6 @@ pub fn diff(prev: &Scene, next: &Scene) -> Diff {
     Diff { before, after, delta, improved, worsened, magnets, different_room }
 }
 
-/// Every magnet that exists, for the fridge's empty slots.
-pub const ALL_MAGNETS: [&str; 12] = [
-    "first_reading",
-    "out_of_the_coffin",
-    "mirror_mirror",
-    "clean_under_there",
-    "commanding_officer",
-    "plant_parent",
-    "tidy_up",
-    "screens_down",
-    "open_door_policy",
-    "five_elements",
-    "glow_up",
-    "eighty_club",
-];
-
 #[cfg(test)]
 mod tests {
     use super::*;

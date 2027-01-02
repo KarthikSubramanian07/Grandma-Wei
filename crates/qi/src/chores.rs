@@ -18,18 +18,6 @@ pub enum Effort {
     AWeekend,
 }
 
-impl Effort {
-    pub fn minutes(self) -> u32 {
-        match self {
-            Effort::TwoMinutes => 2,
-            Effort::TwentyMinutes => 20,
-            Effort::AnHour => 60,
-            Effort::AnAfternoon => 180,
-            Effort::AWeekend => 600,
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Chore {
     pub id: &'static str,
@@ -332,10 +320,6 @@ pub fn apply_chores(f: &Facts, ids: &[&str]) -> Facts {
         }
     }
     g
-}
-
-pub fn all_chore_ids() -> Vec<&'static str> {
-    DEFS.iter().map(|d| d.id).collect()
 }
 
 #[cfg(test)]
