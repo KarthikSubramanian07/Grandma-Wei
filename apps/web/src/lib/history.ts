@@ -19,7 +19,13 @@ export interface Visit {
   shares?: { id: string; token: string }[];
 }
 
-export const saveVisit = (v: Visit) => set(v.id, v, store);
+/** Fires on window when a reading is saved, so an open fridge can show it. */
+export const SAVED = "gw:saved";
+
+export async function saveVisit(v: Visit): Promise<void> {
+  await set(v.id, v, store);
+  window.dispatchEvent(new Event(SAVED));
+}
 export const getVisit = (id: string) => get<Visit>(id, store);
 export const deleteVisit = (id: string) => del(id, store);
 export const clearFridge = () => clear(store);

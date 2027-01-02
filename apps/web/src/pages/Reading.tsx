@@ -12,7 +12,7 @@ import { api, ApiError, type Envelope } from "../lib/api";
 import { cardData, deliverImage, renderCardPng } from "../lib/card";
 import { getVisit, saveVisit, type Visit } from "../lib/history";
 import { ImageError, preparePhoto } from "../lib/image";
-import { takePending } from "../lib/pending";
+import { pendingSeq, takePending } from "../lib/pending";
 import { qi, qiReady } from "../lib/qi";
 import { navigate, onLinkClick } from "../lib/router";
 import { toast } from "../lib/toast";
@@ -75,6 +75,7 @@ async function run(source: Source, set: (p: Phase) => void) {
     return;
   }
   const pending = takePending();
+  const seq = pendingSeq();
   if (!pending) {
     navigate("/", { replace: true });
     return;
@@ -86,7 +87,8 @@ async function run(source: Source, set: (p: Phase) => void) {
   const [env] = await Promise.all([api.read(prepared.base64, prepared.mediaType, prev), engine]);
   const visit: Visit = { id: env.result.id, at: Date.now(), envelope: env, photo: prepared.blob, prevId: pending.prev?.id };
   await saveVisit(visit).catch(() => {});
-  history.replaceState(null, "", `/visit/${visit.id}`);
+  // They may have wandered off, or shown her another photo, while she was looking.
+  if (location.pathname === "/read" && seq === pendingSeq()) history.replaceState(null, "", `/visit/${visit.id}`);
   set({ t: "done", env, photo, visit });
 }
 

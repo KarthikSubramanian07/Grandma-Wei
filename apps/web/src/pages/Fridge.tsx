@@ -4,7 +4,7 @@ import { MAGNETS } from "@gw/voice";
 import { Grandma } from "../components/Grandma";
 import { PhotoPicker } from "../components/PhotoPicker";
 import { api, ApiError } from "../lib/api";
-import { allVisits, clearFridge, deleteVisit, magnetsOf, type Visit } from "../lib/history";
+import { allVisits, clearFridge, deleteVisit, magnetsOf, SAVED, type Visit } from "../lib/history";
 import { navigate } from "../lib/router";
 import { toast } from "../lib/toast";
 
@@ -30,7 +30,11 @@ const COLORS = ["#B3272D", "#2E6A58", "#4F6B8A", "#1C1B19", "#5F7FA6", "#8E1F24"
 export function Fridge() {
   const [visits, setVisits] = useState<Visit[] | null>(null);
   const load = () => allVisits().then(setVisits, () => setVisits([]));
-  useEffect(() => void load(), []);
+  useEffect(() => {
+    load();
+    window.addEventListener(SAVED, load);
+    return () => window.removeEventListener(SAVED, load);
+  }, []);
 
   if (!visits) {
     return (

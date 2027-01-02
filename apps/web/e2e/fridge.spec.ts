@@ -55,3 +55,24 @@ test("clearing the fridge keeps only the readings whose links are still up", asy
   await expect(page.locator(".visit")).toHaveCount(0);
   expect((await request.get(link)).status()).toBe(200);
 });
+
+test("leaving while she's looking keeps you where you went, and the reading still arrives", async ({ page }) => {
+  let answer = () => {};
+  const asked = new Promise<void>((seen) =>
+    page.route("**/api/read", async (r) => {
+      const go = new Promise<void>((ok) => (answer = ok));
+      seen();
+      await go;
+      await r.continue();
+    }),
+  );
+  await page.goto("/");
+  await page.locator(".hero input[type=file]:not([capture])").setInputFiles(PHOTO);
+  await asked;
+  await page.getByRole("link", { name: "Fridge" }).click();
+  await expect(page.getByRole("heading", { name: "The fridge" })).toBeVisible();
+  await expect(page.locator(".visit")).toHaveCount(0);
+  answer();
+  await expect(page.locator(".visit")).toHaveCount(1);
+  await expect(page).toHaveURL(/\/fridge$/);
+});
